@@ -1,0 +1,59 @@
+name: daily
+on:
+  schedule:            # UTC. Three tries before 18:30 Finnish time, because GitHub often starts late.
+    - cron: "37 10 * * *"
+    - cron: "7 12 * * *"
+    - cron: "37 13 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [decide, rehearse]
+        default: decide
+env:
+  JOBS: "4"
+permissions:
+  contents: write
+concurrency:
+  group: daily
+jobs:
+  desk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/raw
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: data-
+      - name: Decide tomorrow's bids
+        run: python src/daily.py ${{ inputs.mode == 'rehearse' && 'rehearse' || 'decide' }}
+        env:
+          FINGRID_API_KEY: ${{ secrets.FINGRID_API_KEY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Publish the decision
+        run: sh publish.sh "Decision"
+      - name: Score finished days
+        if: ${{ !cancelled() }}
+        run: python src/daily.py score
+        env:
+          FINGRID_API_KEY: ${{ secrets.FINGRID_API_KEY }}
+      - name: Publish the scores
+        if: ${{ !cancelled() }}
+        run: sh publish.sh "Scores"
+      - name: Tests
+        if: ${{ inputs.mode == 'rehearse' }}
+        run: python -m pytest -q tests
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() }}
+        with:
+          path: data/raw
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
