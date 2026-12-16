@@ -5,6 +5,7 @@ from battery import Battery
 from data import PRODUCTS, features, frequency, lag
 from energy import DN, UP, arrays, quarters, simulate
 from planner import G, OPT, beside, hindsight, plan_day
+from planner2 import G2, KEEP, plan_day2
 AF = ["afrr_up", "afrr_down"]
 MID = np.exp(-.5 * ((G - 5) / 1.5) ** 2); MID /= MID.sum()
 NAMES = ["fcr", "afrr", "sanction", "energy", "wear", "mwh", "charge", "up", "dn"]
@@ -77,3 +78,32 @@ def show(name, x):
     y = x.groupby(pd.PeriodIndex(x.index.tz_localize(None), freq="Q")); s = 96 * 365 / 5
     print(f"{name:24s}", (x.net.mean() * s).round(-2), {str(k): int(v) for k, v in (y.net.mean() * s).round(-3).items()},
           (x[NAMES[:5]].mean() * s).round(-3).astype(int).to_dict(), "cycles", round(x.mwh.mean() * 9.6, 2), flush=True)
+
+def lean(d, hours=6, gap=2):
+    """Mean imbalance price over some hours that ended `gap` hours before each quarter's hour began: public when bids close."""
+    h = pd.Series(d["F"][6]).groupby(np.arange(len(d["day"])) // 4).mean()
+    return h.rolling(hours).mean().shift(gap + 1).bfill().to_numpy().repeat(4)
+
+def plan2(d, first, last, days=28, half=14, evening=None, pool=1, hair=0., edge=0., lock=.5, levels=3, memory=6, trace=None):
+    """Planner 2, same output as plan(). pool: also learn from this many hours on either side."""
+    T = d["t"]; hours = T.day.to_numpy(); F = d["F"]; evening = d["fc"] if evening is None else evening
+    m1 = beside(d["fc"], d["cost"])[1]; m2 = beside(evening, d["cost"])[1]; pay = lambda m, p: (m * p[:, None, :]).sum(2)
+    p1, p2 = pay(m1, d["fc"]), pay(m2, evening); L = lean(d, memory); last_row = len(L) - 1
+    mid = np.exp(-.5 * ((G2 - 5) / 2) ** 2); mid /= mid.sum(); near = np.rint(G / G2[1] - 1e-6).astype(int)
+    N = len(hours); P = np.zeros((4 * N, 6)); KU = np.full((4 * N, len(G)), len(UP) - 1); KD = np.full((4 * N, len(G)), len(DN) - 1); V = None
+    for day in pd.date_range(first, last).to_numpy().astype(hours.dtype):
+        r = np.flatnonzero(hours == day); H = len(r); idx, w = samples(d, day, days, half)
+        s = np.minimum(T.hod.to_numpy()[r].repeat(4) * 4 + np.tile(np.arange(4), H), 95)
+        ix = np.hstack([idx[(s + 4 * k) % 96] for k in range(-pool, pool + 1)]); w = np.tile(w, 2 * pool + 1) / (2 * pool + 1)
+        cut = np.quantile(L[idx[::4]], np.arange(1, levels) / levels); z = lambda j: np.searchsorted(cut, L[np.minimum(j, last_row)])
+        ok = np.tile(KEEP, (H, 1)); rest = (ok, F, ix, w, z(ix[::4]), z(ix[::4] + 4), H, mid, hair, edge, lock)
+        for _ in range(3 if V is None else 1):
+            V = np.zeros((levels, len(G2))) if V is None else V - V.mean()
+            end = V; V, pick, _, _ = plan_day2(V, p1[r], m1[r], d["capfc"][r], *rest)
+        ok &= (OPT[None, :, 1] == OPT[pick, 1][:, None]) & (OPT[None, :, 2] == OPT[pick, 2][:, None])
+        v, o, ku, kd = plan_day2(end, p2[r], m2[r], d["act"][r, 3:], *rest)
+        if trace is not None: trace.append(((v - end) * mid).sum() / levels)
+        now = z(r * 4); ku, kd = ku[np.arange(H), now][:, near], kd[np.arange(H), now][:, near]      # the table that fits today's lean
+        q = (r[:, None] * 4 + np.arange(4)).ravel(); KU[q], KD[q] = ku.repeat(4, 0), kd.repeat(4, 0)
+        P[q] = np.column_stack([OPT[o, 0], m2[r, o], OPT[o, 1], OPT[o, 2]]).repeat(4, 0)
+    return P, KU, KD
