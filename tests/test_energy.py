@@ -2,7 +2,7 @@ import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
 import numpy as np, pandas as pd, pytest
 from data import PRODUCTS, table
-from desk2 import fixed, plan, result, rows, setup
+from desk2 import fixed, lean, plan, plan2, result, rows, setup
 from energy import E, ETA, K, UP, offer, simulate
 from planner import G, MIX, OPT
 
@@ -62,6 +62,34 @@ def test_plan_uses_no_future_data():
     for x in e["F"]: x[k] = 7
     b = plan(e, day, day); r = rows(d, day, day)
     for x, y in zip(a, b): np.testing.assert_allclose(x[r], y[r])
+
+def test_no_recharging_at_extreme_prices():
+    """The battery is too full and the surplus is sold, unless the last public price was extreme."""
+    for price, sold in ((50., True), (-9000., False)):
+        t = np.full((8, 41), K - 1)
+        o = simulate(np.zeros((8, 6)), t, t, G, np.zeros((8, 5)), world(8, imb=np.full(8, price)), 8., 2, np.full(5, price))
+        assert (o[0, 5] > 0) == sold
+
+def test_planner2_uses_no_future_data():
+    """Scrambling the eve and the day of delivery must not move the capacity, the FCR mix or the price tables."""
+    t = table(); t = t[t.day <= "2025-06-12"]; day = pd.Timestamp("2025-06-10"); d = setup(t); a, b = {}, {}
+    plan2(d, day, day, keep=a, hair=8.)
+    u = t.copy(); u.loc[u.day >= day, PRODUCTS] = 999
+    u.loc[(u.day >= day) | ((u.day == day - pd.Timedelta(days=1)) & (u.hod >= 12)), "imbalance"] = 999
+    e = setup(u); k = e["day"] >= np.datetime64("2025-06-09")
+    e["F"] = tuple(x.copy() for x in e["F"])
+    for x in e["F"]: x[k] = 7
+    plan2(e, day, day, keep=b, hair=8.)
+    for x in a: np.testing.assert_allclose(a[x], b[x])
+
+def test_live_desk_equals_backtest():
+    """Two separate decisions, saved as text and read back, give the same plan as the backtest."""
+    import json
+    from afrr_daily import RECIPE, plan_capacity, plan_rest, tables
+    t = table(); t = t[t.day <= "2025-06-12"]; day = pd.Timestamp("2025-06-10"); d = setup(t); k = (d["t"].day == day).to_numpy()
+    doc = json.loads(json.dumps(plan_rest(d, day, plan_capacity(d, day), d["fc"][k] + 1)))
+    ev = d["fc"].copy(); ev[k] += 1; P = plan2(d, day, day, evening=ev, **RECIPE); r = rows(d, day, day)
+    for x, y in zip(P, tables(doc, lean(d)[r][::4])): np.testing.assert_allclose(x[r], y, atol=1e-9)
 
 def test_fast_simulator_agrees():
     torch = pytest.importorskip("torch"); from rl import Market

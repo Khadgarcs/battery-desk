@@ -1,0 +1,48 @@
+name: afrr-morning
+on:
+  schedule:            # UTC. Several tries before 08:30 Finnish time, because GitHub often starts late.
+    - cron: "43 1 * * *"
+    - cron: "43 2 * * *"
+    - cron: "43 3 * * *"
+    - cron: "43 4 * * *"
+    - cron: "43 5 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [morning, rehearse]
+        default: morning
+permissions:
+  contents: write
+concurrency:
+  group: daily
+jobs:
+  desk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/raw
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: data-
+      - name: Decide tomorrow's aFRR capacity
+        run: python src/afrr_daily.py ${{ inputs.mode == 'rehearse' && 'rehearse' || 'morning' }}
+        env:
+          FINGRID_API_KEY: ${{ secrets.FINGRID_API_KEY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Publish the decision
+        run: sh publish.sh "aFRR capacity"
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() }}
+        with:
+          path: data/raw
+          key: data-${{ github.run_id }}-${{ github.run_attempt }}

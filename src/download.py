@@ -14,7 +14,7 @@ DATASETS = {317: "fcr_n", 318: "fcr_d_up", 283: "fcr_d_down", 319: "imbalance",
             260: "inertia"}
 START = dt.datetime(2021, 4, 21, 22, tzinfo=dt.timezone.utc)
 
-def update(ds):
+def update(ds, start=START):
     RAW.mkdir(parents=True, exist_ok=True)
     p = RAW / f"{ds}.csv"
     rows = {}
@@ -22,7 +22,7 @@ def update(ds):
         with p.open(newline="") as f:
             rows = {(r[0], r[1]): r for r in list(csv.reader(f))[1:]}
     # refetch the last week, because recent values can be corrected
-    t = dt.datetime.fromisoformat(max(rows)[0]) - dt.timedelta(days=7) if rows else START
+    t = dt.datetime.fromisoformat(max(rows)[0]) - dt.timedelta(days=7) if rows else start
     stop = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=3)
     while t < stop:
         e = min(t + dt.timedelta(days=200), stop)  # 200 days of 15 min fits in one page

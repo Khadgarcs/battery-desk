@@ -49,6 +49,23 @@ jobs:
       - name: Publish the scores
         if: ${{ !cancelled() }}
         run: sh publish.sh "Scores"
+      - name: Decide the aFRR desk's FCR mix and energy prices
+        if: ${{ !cancelled() && inputs.mode != 'rehearse' }}
+        run: python src/afrr_daily.py evening
+        env:
+          FINGRID_API_KEY: ${{ secrets.FINGRID_API_KEY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Publish the aFRR decision
+        if: ${{ !cancelled() }}
+        run: sh publish.sh "aFRR prices"
+      - name: Score finished aFRR days
+        if: ${{ !cancelled() }}
+        run: python src/afrr_daily.py score
+        env:
+          FINGRID_API_KEY: ${{ secrets.FINGRID_API_KEY }}
+      - name: Publish the aFRR scores
+        if: ${{ !cancelled() }}
+        run: sh publish.sh "aFRR scores"
       - name: Tests
         if: ${{ inputs.mode == 'rehearse' }}
         run: python -m pytest -q tests

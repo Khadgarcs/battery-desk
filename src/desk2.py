@@ -84,8 +84,10 @@ def lean(d, hours=6, gap=2):
     h = pd.Series(d["F"][6]).groupby(np.arange(len(d["day"])) // 4).mean()
     return h.rolling(hours).mean().shift(gap + 1).bfill().to_numpy().repeat(4)
 
-def plan2(d, first, last, days=28, half=14, evening=None, pool=1, hair=0., edge=0., lock=.5, levels=3, memory=6, trace=None):
-    """Planner 2, same output as plan(). pool: also learn from this many hours on either side."""
+def plan2(d, first, last, days=28, half=14, evening=None, pool=1, hair=0., edge=0., lock=.5, levels=3, memory=6, trace=None, capacity=None, keep=None):
+    """Planner 2, same output as plan(). pool: also learn from this many hours on either side.
+
+    For a single day: capacity (hours x 2) fixes what the morning auction sold, keep receives the price tables for every lean."""
     T = d["t"]; hours = T.day.to_numpy(); F = d["F"]; evening = d["fc"] if evening is None else evening
     m1 = beside(d["fc"], d["cost"])[1]; m2 = beside(evening, d["cost"])[1]; pay = lambda m, p: (m * p[:, None, :]).sum(2)
     p1, p2 = pay(m1, d["fc"]), pay(m2, evening); L = lean(d, memory); last_row = len(L) - 1
@@ -100,9 +102,11 @@ def plan2(d, first, last, days=28, half=14, evening=None, pool=1, hair=0., edge=
         for _ in range(3 if V is None else 1):
             V = np.zeros((levels, len(G2))) if V is None else V - V.mean()
             end = V; V, pick, _, _ = plan_day2(V, p1[r], m1[r], d["capfc"][r], *rest)
-        ok &= (OPT[None, :, 1] == OPT[pick, 1][:, None]) & (OPT[None, :, 2] == OPT[pick, 2][:, None])
+        sold = OPT[pick, 1:] if capacity is None else np.asarray(capacity, float)
+        ok &= (OPT[None, :, 1:] == sold[:, None]).all(2)
         v, o, ku, kd = plan_day2(end, p2[r], m2[r], d["act"][r, 3:], *rest)
         if trace is not None: trace.append(((v - end) * mid).sum() / levels)
+        if keep is not None: keep.update(cut=cut, ku=ku, kd=kd, mix=np.column_stack([OPT[o, 0], m2[r, o], OPT[o, 1:]]))
         now = z(r * 4); ku, kd = ku[np.arange(H), now][:, near], kd[np.arange(H), now][:, near]      # the table that fits today's lean
         q = (r[:, None] * 4 + np.arange(4)).ravel(); KU[q], KD[q] = ku.repeat(4, 0), kd.repeat(4, 0)
         P[q] = np.column_stack([OPT[o, 0], m2[r, o], OPT[o, 1], OPT[o, 2]]).repeat(4, 0)

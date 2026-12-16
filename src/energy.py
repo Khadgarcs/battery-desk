@@ -3,6 +3,7 @@ import os, numpy as np, pandas as pd
 from numba import njit
 from data import RAW, frequency, table
 E, ETA, WEAR, FREE = 10., .88 ** .5, float(os.environ.get("WEAR", 20)), 1.            # MWh, one way, EUR/MWh, MW kept for recharging
+GUARD, SEEN = float(os.environ.get("GUARD", 100)), 5     # no recharging while the price 5 quarters ago (public by now) was this extreme, EUR/MWh
 UP = np.array([-1e5, 0, 10, 20, 30, 40, 50, 60, 70, 80, 100, 120, 150, 200, 300, 500, 1000, 15000.])
 DN = np.array([1e5, 120, 100, 80, 60, 50, 40, 30, 20, 10, 0, -10, -20, -35, -50, -80, -200, -15000.])
 K = len(UP)
@@ -42,15 +43,15 @@ def offer(soc, u0, u1, d0, d1, m, low, high):
     return max(0., a), max(0., b)
 
 @njit(cache=True)
-def step(soc, au, ad, ku, kd, m, n, u, d, cu, cd, low, high, fu, pu, fd, pd_, capu, capd, imb, nu, nd, uu, dd):
-    """One quarter. Returns the new charge and energy money, wear, MWh out, share of FCR missed."""
+def step(soc, au, ad, ku, kd, m, n, u, d, cu, cd, low, high, fu, pu, fd, pd_, capu, capd, imb, nu, nd, uu, dd, seen=0.):
+    """One quarter. Returns the new charge and energy money, wear, MWh out, share of FCR missed. seen: last public price."""
     eu = min(au * fu[ku], capu) / 4; ed = min(ad * fd[kd], capd) / 4
     fcu = n * nu + u * uu; fcd = n * nd + d * dd
     if m > 0:                                             # recharging from the market with the power kept free
         lo, hi, p = low + 1.5 * cu / ETA + .25, E - high - 1.5 * cd * ETA - .25, FREE
     else:
         lo, hi, p = 4., 6., (.34 * n + .2 * (u + d) / 2) or 1.
-    buy = p / 4 if soc < lo else 0.; sell = p / 4 if soc > hi else 0.
+    buy = p / 4 if soc < lo and seen < GUARD else 0.; sell = p / 4 if soc > hi and seen > -GUARD else 0.
     out = eu + fcu + sell; inn = ed + fcd + buy
     a = min(1., (soc + inn * ETA) * ETA / out) if out > 0 else 1.
     s = soc - out * a / ETA
@@ -60,8 +61,12 @@ def step(soc, au, ad, ku, kd, m, n, u, d, cu, cd, low, high, fu, pu, fd, pd_, ca
     cash -= ((1 - a) * eu + (1 - b) * ed) * max(abs(imb), 100.)   # energy sold but not delivered
     return s, cash, -WEAR * out * a, out * a, 1. if min(a, b) < 1 - 1e-9 else 0.
 
+def simulate(plan, KU, KD, grid, price, F, soc=E / 2, lag=2, past=None):
+    """past: imbalance prices of the quarters just before the first one."""
+    return _simulate(plan, KU, KD, grid, price, F, float(soc), lag, np.zeros(SEEN) if past is None else np.asarray(past, float)[-SEEN:])
+
 @njit(cache=True)
-def simulate(plan, KU, KD, grid, price, F, soc=E / 2, lag=2):
+def _simulate(plan, KU, KD, grid, price, F, soc, lag, past):
     """plan per quarter: aFRR MW allowed, FCR n, u, d, capacity sold up, down. price: fcr n, u, d, afrr up, down.
 
     KU, KD: price step per quarter and charge level (grid). Bids for quarter j are fixed from the charge at j - lag.
@@ -81,7 +86,7 @@ def simulate(plan, KU, KD, grid, price, F, soc=E / 2, lag=2):
             B[i, 0], B[i, 1] = KU[i, g], KD[i, g]
         m, n, u, d, cu, cd = plan[j]
         soc, cash, wear, mwh, miss = step(soc, A[j, 0], A[j, 1], B[j, 0], B[j, 1], m, n, u, d, cu, cd, n + u / 3, n + d / 3,
-                                          fu[j], pu[j], fd[j], pd_[j], capu[j], capd[j], imb[j], nu[j], nd[j], uu[j], dd[j])
+                                          fu[j], pu[j], fd[j], pd_[j], capu[j], capd[j], imb[j], nu[j], nd[j], uu[j], dd[j], imb[j - SEEN] if j >= SEEN else past[j])
         fcr = (n * price[j, 0] + u * price[j, 1] + d * price[j, 2]) / 4
         afrr = (cu * price[j, 3] + cd * price[j, 4]) / 4
         short = (max(0., cu - A[j, 0]) * price[j, 3] + max(0., cd - A[j, 1]) * price[j, 4]) / 4

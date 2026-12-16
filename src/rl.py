@@ -4,7 +4,7 @@ Thousands of batteries trade random weeks of the past at once. The reward is the
 planner earned in the same quarter, so a copy of the planner scores zero."""
 import numpy as np, torch
 from torch import nn
-from energy import DN, E, ETA, FREE, UP, WEAR
+from energy import GUARD, SEEN, DN, E, ETA, FREE, UP, WEAR
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
 K, SHIFT = len(UP), 4
 squash = lambda x: torch.sign(x) * torch.log1p(x.abs() / 20)
@@ -49,7 +49,7 @@ class Market:
         fu, fd = n * s.nu[j] + u * s.uu[j], n * s.nd[j] + d * s.dd[j]; on = m > 0
         lo = torch.where(on, s.low[j] + 1.5 * cu / ETA + .25, 4.); hi = torch.where(on, E - s.high[j] - 1.5 * cd * ETA - .25, 6.)
         p = .34 * n + .1 * (u + d); p = torch.where(on, FREE, torch.where(p == 0, 1., p))
-        buy, sell = p / 4 * (soc < lo), p / 4 * (soc > hi)
+        seen = s.imb[(j - SEEN).clamp(min=0)]; buy, sell = p / 4 * ((soc < lo) & (seen < GUARD)), p / 4 * ((soc > hi) & (seen > -GUARD))
         out, inn = eu + fu + sell, ed + fd + buy
         a = ((soc + inn * ETA) * ETA / out.clamp(min=1e-9)).clamp(max=1); x = soc - out * a / ETA
         b = ((E - x) / (inn * ETA).clamp(min=1e-9)).clamp(max=1); new = (x + inn * b * ETA).clamp(0, E)

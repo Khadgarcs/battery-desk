@@ -6,7 +6,7 @@ It also remembers which way the market leans (low, normal or high recent prices)
 selling often fall on different days."""
 import numpy as np
 from numba import njit
-from energy import E, ETA, K, step
+from energy import E, ETA, K, SEEN, step
 from planner import OPT, value
 G2 = np.linspace(0, E, 21)
 KEEP = OPT[:, 0] % 2 == 0                                # 0, 2 or 4 MW for aFRR
@@ -20,7 +20,7 @@ def hour(V, nxt, s, m, x, cu, cd, ku, kd, capp, pay, idx, w, F, edge, lock):
         for q in range(4):
             j = idx[q, i]
             au = max(0., np.floor(min(m, (z - low) * ETA / (1 + lock)) + 1e-9)); ad = max(0., np.floor(min(m, (E - high - z) / ETA / (1 + lock)) + 1e-9))
-            z, cash, wear, _, miss = step(z, au, ad, ku, kd, m, n, u, d, cu, cd, low, high, fu[j], pu[j], fd[j], pd_[j], capu[j], capd[j], imb[j], nu[j], nd[j], uu[j], dd[j])
+            z, cash, wear, _, miss = step(z, au, ad, ku, kd, m, n, u, d, cu, cd, low, high, fu[j], pu[j], fd[j], pd_[j], capu[j], capd[j], imb[j], nu[j], nd[j], uu[j], dd[j], imb[j - SEEN] if j >= SEEN else 0.)
             c += cash + wear - miss * pay - max(0., cu - au) * capp[0] - max(0., cd - ad) * capp[1]
             c -= edge * (min(au * fu[j, ku], capu[j]) + min(ad * fd[j, kd], capd[j])) / 4
         tot += w[i] * (c + value(V[nxt[i]], z))
