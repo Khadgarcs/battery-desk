@@ -1,8 +1,8 @@
 """The battery in 15-minute steps: FCR plus aFRR capacity and energy. Rules and assumptions: PLAN-AFRR.md."""
-import numpy as np, pandas as pd
+import os, numpy as np, pandas as pd
 from numba import njit
 from data import RAW, frequency, table
-E, ETA, WEAR, FREE = 10., .88 ** .5, 20., 1.            # MWh, one way, EUR/MWh, MW kept for recharging
+E, ETA, WEAR, FREE = 10., .88 ** .5, float(os.environ.get("WEAR", 20)), 1.            # MWh, one way, EUR/MWh, MW kept for recharging
 UP = np.array([-1e5, 0, 10, 20, 30, 40, 50, 60, 70, 80, 100, 120, 150, 200, 300, 500, 1000, 15000.])
 DN = np.array([1e5, 120, 100, 80, 60, 50, 40, 30, 20, 10, 0, -10, -20, -35, -50, -80, -200, -15000.])
 K = len(UP)
