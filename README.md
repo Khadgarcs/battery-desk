@@ -7,6 +7,9 @@ Each day's bids are fixed before the 18:30 deadline and scored after the deliver
 
 Data: Fingrid open data, https://data.fingrid.fi, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 
+**Short answer, December 2026:** for a battery that lives on these reserve markets alone, probably yes, unless it is cheap to build. It needs about EUR 107,000 per MW a year
+and the best strategy here earned 83,000 in 2026 on past data, down from 265,500 in 2025. Costs, sources and limits: `PAYBACK.md`.
+
 ## The daily record
 
 Every day a GitHub job downloads the latest data, trains the models and commits the next day's bids to `record/`
