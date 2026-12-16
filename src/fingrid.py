@@ -1,5 +1,5 @@
 """Small client for Fingrid open data (CC BY 4.0). The key is never printed."""
-import json, os, time, urllib.error, urllib.parse, urllib.request
+import http.client, json, os, time, urllib.error, urllib.parse, urllib.request
 BASE = "https://data.fingrid.fi/api"
 _last = 0.0
 
@@ -30,7 +30,7 @@ def get(path, **params):
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504) or attempt == 5:
                 raise RuntimeError(f"HTTP {e.code} for {path}") from None
-        except (urllib.error.URLError, TimeoutError):
+        except (OSError, http.client.HTTPException, json.JSONDecodeError):  # dropped or cut-off answers too
             if attempt == 5:
                 raise RuntimeError(f"no connection for {path}") from None
         time.sleep(5 * (attempt + 1))
