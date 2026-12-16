@@ -1,6 +1,7 @@
 #!/bin/sh
 # Commit whatever is new in record/ and push it. Used by the daily GitHub job.
 set -e
+python src/summary.py || echo "summary failed"   # never stops a decision from being published
 git add record
 git diff --cached --quiet && { echo "nothing new"; exit 0; }
 git config user.name "github-actions[bot]"
