@@ -50,3 +50,33 @@ Fixed for the 2026 run, whatever it shows:
 - Planner: last 28 days, half-life 14 days, version 2 FCR forecasts in the evening, weekly averages in the morning.
 - Reinforcement learning: four seeds, 50 updates, 30% input dropout, trained on 1.8.2024 to 31.12.2025, votes averaged.
 - Checks with the planner: 10% and 100% of the activated volume, and wear of EUR 40.
+
+## Result of the single 2026 run (16.12.2026)
+
+EUR per MW a year, 1.1. to 14.12.2026:
+
+| Strategy | Result | With wear at EUR 40 |
+|---|---|---|
+| FCR only | 49,200 | 46,600 |
+| Fixed aFRR rule | 33,100 | |
+| Planner | 42,600 | 22,500 |
+| Planner with reinforcement learning | 45,600 | |
+| Perfect hindsight | 155,000 | |
+
+- **The planner lost to the old desk.** Planner minus FCR only: EUR -90 a day for the whole battery (95% range -217 to 50).
+  It led until March, was about level until September and fell far behind from October.
+- Reinforcement learning did improve the planner: EUR +41 a day (3 to 78), with all four seeds positive. That is still less than FCR only.
+- Limiting us to 10% of the activated volume, or allowing 100%, changes the planner's result by less than 2%.
+
+### Why it failed
+
+In five development periods checked afterwards, the planner expected EUR 97,000 to 152,000 per MW a year more than it earned. It picks the bid prices
+that worked best on 28 past days and assumes they will work as well again, and its value calculation is simpler than
+the simulator. In 2024-2025 aFRR paid so much that choosing it was right anyway. In 2026 it was not, and the planner
+still gave FCR almost nothing. The development numbers showed no sign of this, because the planner won in every quarter.
+
+### A fix that is not proven
+
+Each day, use the desk that earned more over the last 28 finished days. Development: 258,000 (planner alone 261,000, FCR only
+184,000). 2026: 51,500, but this rule was designed after the 2026 result was known, and its lead over FCR only
+(EUR 31 a day, -39 to 103) is within luck. Only new days can test it.

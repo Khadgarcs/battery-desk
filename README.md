@@ -71,13 +71,31 @@ Version 2 is 75% tree models (average of five, many small trees, refitted weekly
 Files: `lab.py` and `lab_net.py` (experiments), `blend.py` (combinations), `model.py` (the recipe and the test),
 `final.py` (results). `lab.pack` makes one small file for training on another machine.
 
+## aFRR: a second market, and a failed test
+
+aFRR pays for capacity and for energy, with bids every 15 minutes. The rules, assumptions and recipe were written down and
+published before the 2026 run. Details and the reason for the failure: `PLAN-AFRR.md`.
+
+| EUR per MW a year | 8/2024 to 12/2025 (development) | 2026 to 14.12. (test) |
+|---|---|---|
+| FCR only | 184,000 | 49,200 |
+| Planner using both markets | 261,000 | 42,600 |
+| Planner with reinforcement learning | | 45,600 |
+| Perfect hindsight | 481,000 | 155,000 |
+
+The planner won every quarter of the development period and then lost to the simpler desk in 2026, because it expects more from energy
+trading than it earns. The daily record therefore still bids in FCR only.
+
+Files: `energy.py` (simulator), `planner.py` and `desk2.py` (planner), `rl.py` (PPO), `lab_afrr.py`, `lab_rl.py`, `final_afrr.py` (runs).
+They need the data file from `python src/prepare_afrr.py` and the FCR forecasts that `model.py` writes to `data/lab/test.csv`.
+
 ## Limits
 
 - Assumed, not measured: 88% round trip, 20 EUR wear per MWh discharged, recharging below 40% and above 60%.
 - The battery is assumed not to move the price. Income excludes investment, grid fees, tax, staff and an aggregator's cut.
 - Energy is valued at the imbalance price. The FCR-N energy fee has a day-ahead price floor and cap that we leave out.
 - Frequency is sampled about every 3 minutes, so short disturbances are missed.
-- Today's battery rules and deadlines are applied to all years. aFRR and mFRR are inputs only, not markets we bid in.
+- Today's battery rules and deadlines are applied to all years. The daily desk bids in FCR only; mFRR is not modelled.
 - It is not known whether Fingrid revises archived forecasts. `record/` keeps the inputs as they were on the day.
 - All past years have now been looked at, by both versions. Only `record/` is a clean test.
 
