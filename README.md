@@ -84,9 +84,15 @@ published before the 2026 run. Details and the reason for the failure: `PLAN-AFR
 | Perfect hindsight | 481,000 | 155,000 |
 
 The planner won every quarter of the development period and then lost to the simpler desk in 2026, because it expects more from energy
-trading than it earns. The daily record therefore still bids in FCR only.
+trading than it earns. The main daily record therefore bids in FCR only.
 
-Files: `energy.py` (simulator), `planner.py` and `desk2.py` (planner), `rl.py` (PPO), `lab_afrr.py`, `lab_rl.py`, `final_afrr.py` (runs).
+### Second planner, on trial from December 2026
+
+A new planner learns from whole hours that really happened and must expect a clear gain before it leaves FCR. On past data it earns 66,600 in 2026
+against 50,400 for FCR only. It was designed after seeing 2026, so that is not a test. A second daily record in `record/afrr/` is: capacity is fixed before
+08:30 and the rest before 18:30 Finnish time the day before, and every result is published. The jobs are `afrr-morning.yml` and `daily.yml`.
+
+Files: `energy.py` (simulator), `planner.py`, `planner2.py` and `desk2.py` (planners), `afrr_daily.py` (live), `lab_margin.py`, `rl.py` (PPO), `lab_afrr.py`, `lab_rl.py`, `final_afrr.py` (runs).
 They need the data file from `python src/prepare_afrr.py` and the FCR forecasts that `model.py` writes to `data/lab/test.csv`.
 
 ## Limits
@@ -95,7 +101,7 @@ They need the data file from `python src/prepare_afrr.py` and the FCR forecasts 
 - The battery is assumed not to move the price. Income excludes investment, grid fees, tax, staff and an aggregator's cut.
 - Energy is valued at the imbalance price. The FCR-N energy fee has a day-ahead price floor and cap that we leave out.
 - Frequency is sampled about every 3 minutes, so short disturbances are missed.
-- Today's battery rules and deadlines are applied to all years. The daily desk bids in FCR only; mFRR is not modelled.
+- Today's battery rules and deadlines are applied to all years. mFRR is not modelled.
 - It is not known whether Fingrid revises archived forecasts. `record/` keeps the inputs as they were on the day.
 - All past years have now been looked at, by both versions. Only `record/` is a clean test.
 

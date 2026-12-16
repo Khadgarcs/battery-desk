@@ -80,3 +80,41 @@ still gave FCR almost nothing. The development numbers showed no sign of this, b
 Each day, use the desk that earned more over the last 28 finished days. Development: 258,000 (planner alone 261,000, FCR only
 184,000). 2026: 51,500, but this rule was designed after the 2026 result was known, and its lead over FCR only
 (EUR 31 a day, -39 to 103) is within luck. Only new days can test it.
+
+## Planner 2 (written 16.12.2026, before its first live decision)
+
+**2026 is no longer a test.** Planner 2 was designed after seeing why the first planner failed in 2026, and its settings were
+compared on data that includes 2026. The numbers below are therefore probably flattering. Only `record/afrr/` can test it.
+
+What changed:
+
+- It walks through whole hours that really happened, with the simulator's own battery physics and bids fixed for the hour.
+  The first planner treated quarters as independent and so expected cheap charging and expensive selling on the same day.
+- It remembers whether recent imbalance prices were low, normal or high (mean of 6 hours, 2 hours old).
+- aFRR must promise at least EUR 8 an hour more per MW than FCR alone before it is chosen.
+- Routine recharging pauses while the imbalance price of five quarters ago, public by then, is beyond EUR 100 or -100 per MWh. This is a change
+  to the simulator and applies to every strategy. Before it, recharging sold energy at almost EUR -10,000 per MWh on 16.6.2025 and that day lost
+  EUR 13,000.
+
+EUR per MW a year, all development results:
+
+| Strategy | 8/2024 to 12/2025 | 2026 to 14.12. |
+|---|---|---|
+| FCR only (with the pause) | 185,100 | 50,400 |
+| Planner 2, no margin / 4 / 8 / 14 EUR (without the pause) | 261,100 / 259,400 / 256,900 / 247,800 | 56,700 / 60,100 / 61,600 / 59,000 |
+| Planner 2 without the memory, margin 0 / 8 (without the pause) | 256,000 / 253,800 | 48,400 / 55,500 |
+| **Planner 2, margin 8, with the pause: the live recipe** | **262,000** | **66,600** |
+
+- The live recipe minus FCR only in 2026: EUR 222 a day for the whole battery (95% range 136 to 314). The range does not cover the choices made
+  after seeing the data. Worst day since 8/2024: EUR -330.
+- Pause limits of 100, 200 and 500 were tried on saved plans; 100 was best in both periods (2026: 65,500, 64,000, 62,200).
+- Choosing each day the version that did best lately added at most about EUR 1,200 in 2026, so it is not used.
+
+### The live desk
+
+- Fixed recipe: 28 days with a half-life of 14, also learning from the hour before and after, three price levels, margin EUR 8.
+- Morning, before 08:30 Finnish time: aFRR capacity for each hour of the next day. Evening, before 18:30: the FCR mix, and tables of energy prices
+  for every charge and price level. The tables are followed mechanically, so no choice is made after they are published.
+- Compared every day with FCR only (the version 2 bids), a fixed rule (30/30 with 2 MW) and perfect hindsight. Charge carries over from the last scored day.
+- The recipe stays as it is for at least 60 scored days. If it is ever changed, the new version starts its own record.
+- To reproduce the earlier results, set the environment variable `GUARD` to a very large number.
