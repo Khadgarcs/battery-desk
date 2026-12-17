@@ -1,0 +1,8 @@
+# Results
+
+Net EUR per day for the whole 5 MW battery, after sanctions, energy and wear. Simulated, no real money.
+"Machine learning" is version 1.
+
+| Day | version 2 | machine learning | week average | yesterday | always FCR-N | perfect hindsight |
+|---|---|---|---|---|---|---|
+| 2026-12-16 | - | 298 | 395 | 510 | 178 | 511 |
