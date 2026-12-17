@@ -22,6 +22,12 @@ def in_time(day):
         raise SystemExit("too late: the market closed at 18:30")
     return now
 
+def not_yet(why, hour):
+    """Data still missing. The next hourly try may find it, so this is an error only in the last 90 minutes."""
+    now = clock(); left = hour * 60 + 30 - now.hour * 60 - now.minute
+    print("not yet:", why)
+    raise SystemExit(0 if os.environ.get("HOURLY") and left > 90 else 1)
+
 def decide(save=True):
     day = pd.Timestamp(clock().date()) + pd.Timedelta(days=1)
     path = REC / f"{day.date()}.json"
@@ -36,7 +42,7 @@ def decide(save=True):
         raise SystemExit("prices for that day are already known")
     hours = len(pd.date_range(day, day + pd.Timedelta(days=1), freq="h", tz="Europe/Paris", inclusive="left"))
     if rows.sum() != hours or t.loc[rows & (t.hod < 23).to_numpy(), INPUTS].isna().any().any():
-        raise SystemExit("tomorrow's inputs are not complete yet")
+        not_yet("tomorrow's inputs are not complete", 18)
     X = features(t); b = Battery(); grid = portfolios(b)
     cost_all = running_cost(t, b, frequency(t)); cost = cost_all[rows]
     fc = {"version 2": version2(t, X, more_features(t), cost_all, (day, day))[0],

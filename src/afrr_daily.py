@@ -6,7 +6,7 @@ score:   simulate finished days.  rehearse: both decisions at any hour, nothing 
 import datetime as dt, hashlib, json, os, sys
 import numpy as np, pandas as pd
 from battery import Battery, choose, portfolios
-from daily import REC, clock
+from daily import REC, clock, not_yet
 from data import PRODUCTS, RAW, table
 from desk2 import AF, best_possible, fixed, lean, plan2, rows, setup
 from download import DATASETS, update
@@ -75,7 +75,7 @@ def morning():
     day = tomorrow(); path = AFRR / f"{day.date()}.capacity.json"
     if path.exists(): print(path.name, "already exists; decisions are never changed"); return
     check_clock(day, 8); fetch(DATASETS)
-    if not complete(day - 2 * D1): raise SystemExit("the data of two days ago is not complete yet")
+    if not complete(day - 2 * D1): not_yet("the data of two days ago is not complete", 8)
     d = world(day); k = (d["t"].day == day).to_numpy()
     if d["t"].loc[k, AF].notna().any().any(): raise SystemExit("capacity prices for that day are already known")
     c = plan_capacity(d, day)
@@ -86,10 +86,10 @@ def evening():
     day = tomorrow(); path = AFRR / f"{day.date()}.json"; first = AFRR / f"{day.date()}.capacity.json"; fcr = REC / f"{day.date()}.json"
     if path.exists(): print(path.name, "already exists; decisions are never changed"); return
     if not first.exists(): print("no morning decision, so no aFRR desk for", day.date()); return
-    if not fcr.exists(): raise SystemExit("the FCR forecast is not saved yet")
+    if not fcr.exists(): not_yet("the FCR forecast is not saved", 18)
     check_clock(day, 18); fetch([319, 51, 52])
     d = world(day); k = (d["t"].day == day).to_numpy()
-    if d["t"].loc[k, AF].isna().any().any(): raise SystemExit("the result of the aFRR capacity auction is not public yet")
+    if d["t"].loc[k, AF].isna().any().any(): not_yet("the result of the aFRR capacity auction is not public", 18)
     f = np.array(json.loads(fcr.read_text(encoding="utf-8"))["strategies"]["version 2"]["forecast"])
     doc = plan_rest(d, day, json.loads(first.read_text(encoding="utf-8"))["capacity"], f)
     save(path, stamp(day, check_clock(day, 18)) | doc)

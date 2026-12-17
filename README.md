@@ -13,7 +13,8 @@ and the best strategy here earned 83,000 in 2026 on past data, down from 265,500
 ## The daily record
 
 Every day a GitHub job downloads the latest data, trains the models and commits the next day's bids to `record/`
-before the market closes at 18:30 Finnish time. The job's log on GitHub shows when it ran. After the delivery day
+before the market closes at 18:30 Finnish time. GitHub can start timed jobs hours late, so they try every hour
+and stop at once when nothing is due. The job's log on GitHub shows when it ran. After the delivery day
 the same job adds the result, good or bad, to `record/README.md`. Saved decisions are never changed,
 and a missed day stays missed. The steps are in `.github/workflows/daily.yml`.
 

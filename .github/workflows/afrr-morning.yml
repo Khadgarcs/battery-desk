@@ -1,23 +1,34 @@
 name: afrr-morning
 on:
-  schedule:            # UTC. Several tries before 08:30 Finnish time, because GitHub often starts late.
-    - cron: "43 1 * * *"
-    - cron: "43 2 * * *"
-    - cron: "43 3 * * *"
-    - cron: "43 4 * * *"
-    - cron: "43 5 * * *"
+  schedule:            # Every hour, because GitHub can start hours late. src/due.py stops the tries with nothing to do.
+    - cron: "47 * * * *"
   workflow_dispatch:
     inputs:
       mode:
         type: choice
         options: [morning, rehearse]
         default: morning
+env:
+  HOURLY: ${{ github.event_name == 'schedule' && '1' || '' }}
 permissions:
   contents: write
-concurrency:
-  group: daily
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      morning: ${{ steps.due.outputs.morning }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: due
+        run: python3 src/due.py ${{ github.event_name == 'workflow_dispatch' && 'all' || '' }}
   desk:
+    needs: check
+    if: needs.check.outputs.morning == 'true'
+    concurrency:
+      group: daily
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
