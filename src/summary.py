@@ -3,6 +3,7 @@ import json, pathlib
 REC = pathlib.Path(__file__).resolve().parents[1] / "record"
 read = lambda p: json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 money = lambda s: s and {k: v["net"] for k, v in s["result_eur"].items()}
+OWN = {"fcr": ("version 2", "machine learning"), "afrr": ("planner 2",)}   # each desk's own strategy, newest first
 
 def build(rec=REC, last=60):
     names = sorted({p.name[:10] for d in (rec, rec / "afrr") for p in d.glob("????-??-??*.json")})
@@ -16,7 +17,8 @@ def build(rec=REC, last=60):
         if cap: d["capacity"] = {"at": cap["decided_at"], "mw": cap["capacity"]}
         if rest: d["plan"] = {"at": rest["decided_at"], "mw": rest["plan"]}
         for desk, s in d["score"].items():
-            for k, v in (s or {}).items(): a = total[desk].setdefault(k, [0, 0.]); a[0] += 1; a[1] = round(a[1] + v, 2)
+            own = next((k for k in OWN[desk] if k in (s or {})), None)
+            for k, v in ({**s, "desk": s[own]} if own else s or {}).items(): a = total[desk].setdefault(k, [0, 0.]); a[0] += 1; a[1] = round(a[1] + v, 2)
         days.append(d)
     return {"days": days[-last:], "first": names[0] if names else None, "total": total}
 
