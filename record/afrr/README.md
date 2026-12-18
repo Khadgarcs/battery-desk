@@ -1,0 +1,8 @@
+# Results with aFRR
+
+Net EUR per day for the whole 5 MW battery, after sanctions, energy and wear. Simulated, no real money.
+"FCR only" uses the same simulator here, so it can differ a little from `record/README.md`.
+
+| Day | planner 2 | fixed rule | FCR only | perfect hindsight |
+|---|---|---|---|---|
+| 2026-12-18 | 714 | -22 | 531 | 1,461 |
