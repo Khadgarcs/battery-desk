@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
+      morning: ${{ github.event_name == 'schedule' && steps.due.outputs.morning || 'false' }}
       decide: ${{ steps.due.outputs.decide }}
       score: ${{ steps.due.outputs.score }}
     steps:
@@ -28,7 +29,7 @@ jobs:
         run: python3 src/due.py ${{ github.event_name == 'workflow_dispatch' && 'all' || '' }}
   desk:
     needs: check
-    if: needs.check.outputs.decide == 'true' || needs.check.outputs.score == 'true'
+    if: needs.check.outputs.morning == 'true' || needs.check.outputs.decide == 'true' || needs.check.outputs.score == 'true'
     concurrency:
       group: daily
     runs-on: ubuntu-latest
@@ -47,6 +48,15 @@ jobs:
           path: data/raw
           key: data-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: data-
+      - name: Decide tomorrow's aFRR capacity    # normally afrr-morning.yml; here too, because GitHub can start that one too late
+        if: needs.check.outputs.morning == 'true'
+        run: python src/afrr_daily.py morning
+        env:
+          FINGRID_API_KEY: ${{ secrets.FINGRID_API_KEY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      - name: Publish the aFRR capacity
+        if: needs.check.outputs.morning == 'true'
+        run: sh publish.sh "aFRR capacity"
       - name: Decide tomorrow's bids
         if: needs.check.outputs.decide == 'true'
         run: python src/daily.py ${{ inputs.mode == 'rehearse' && 'rehearse' || 'decide' }}

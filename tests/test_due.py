@@ -40,3 +40,9 @@ def test_not_ready_is_an_error_only_near_the_deadline(monkeypatch, hourly, hour,
     monkeypatch.setenv("HOURLY", hourly); monkeypatch.setattr(daily, "clock", lambda: at(hour, 30))
     with pytest.raises(SystemExit) as e: daily.not_yet("not public", 18)
     assert e.value.code == code
+
+def test_both_jobs_can_decide_in_the_morning():
+    """On 21.12.2026 afrr-morning started at 01:55 and 08:27 and the day was missed, while daily ran at 07:40."""
+    jobs = pathlib.Path(__file__).resolve().parents[1] / ".github" / "workflows"
+    for name in ("afrr-morning.yml", "daily.yml"):
+        assert "src/afrr_daily.py" in (text := (jobs / name).read_text(encoding="utf-8")) and "outputs.morning == 'true'" in text, name

@@ -94,7 +94,7 @@ trading than it earns. The main daily record therefore bids in FCR only.
 
 A new planner learns from whole hours that really happened and must expect a clear gain before it leaves FCR. On past data it earns 66,600 in 2026
 against 50,400 for FCR only. It was designed after seeing 2026, so that is not a test. A second daily record in `record/afrr/` is: capacity is fixed before
-08:30 and the rest before 18:30 Finnish time the day before, and every result is published. The jobs are `afrr-morning.yml` and `daily.yml`.
+08:30 and the rest before 18:30 Finnish time the day before, and every result is published. The jobs are `afrr-morning.yml` and `daily.yml`; either can make the morning decision, because GitHub starts them late.
 
 Files: `energy.py` (simulator), `planner.py`, `planner2.py` and `desk2.py` (planners), `afrr_daily.py` (live), `lab_margin.py`, `rl.py` (PPO), `lab_afrr.py`, `lab_rl.py`, `final_afrr.py` (runs).
 They need the data file from `python src/prepare_afrr.py` and the FCR forecasts that `model.py` writes to `data/lab/test.csv`.
