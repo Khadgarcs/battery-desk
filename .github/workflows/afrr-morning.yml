@@ -14,6 +14,9 @@ permissions:
   contents: write
 jobs:
   check:
+    permissions:
+      contents: read
+      actions: write      # to start daily.yml
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -24,6 +27,13 @@ jobs:
           ref: main
       - id: due
         run: python3 src/due.py ${{ github.event_name == 'workflow_dispatch' && 'all' || '' }}
+      # On 24.12. GitHub started daily.yml at 10:51 and 18:30, both outside the bidding hours, but this job at 17:57.
+      - name: Start daily.yml if tomorrow's bids are still missing
+        if: github.event_name == 'schedule' && steps.due.outputs.decide == 'true'
+        run: gh workflow run daily.yml --ref main -f mode=check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
   desk:
     needs: check
     if: needs.check.outputs.morning == 'true'
