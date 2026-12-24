@@ -1,7 +1,7 @@
 name: daily
 on:
-  # The main start is mode=check, sent every half hour in the deciding hours by a timer outside GitHub.
-  schedule:            # The backup: every hour, because GitHub can start hours late. src/due.py stops the tries with nothing to do.
+  # mode=check is for a timer outside GitHub: like a timed try, it only does what src/due.py says is due.
+  schedule:            # Every hour, because GitHub can start hours late. src/due.py stops the tries with nothing to do.
     - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
