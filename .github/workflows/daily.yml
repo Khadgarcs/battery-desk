@@ -1,15 +1,16 @@
 name: daily
 on:
-  schedule:            # Every hour, because GitHub can start hours late. src/due.py stops the tries with nothing to do.
+  # The main start is mode=check, sent every half hour in the deciding hours by a timer outside GitHub.
+  schedule:            # The backup: every hour, because GitHub can start hours late. src/due.py stops the tries with nothing to do.
     - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       mode:
         type: choice
-        options: [decide, rehearse]
+        options: [decide, rehearse, check]
         default: decide
 env:
-  HOURLY: ${{ github.event_name == 'schedule' && '1' || '' }}
+  HOURLY: ${{ (github.event_name == 'schedule' || inputs.mode == 'check') && '1' || '' }}
   JOBS: "4"
 permissions:
   contents: write
@@ -18,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      morning: ${{ github.event_name == 'schedule' && steps.due.outputs.morning || 'false' }}
+      morning: ${{ (github.event_name == 'schedule' || inputs.mode == 'check') && steps.due.outputs.morning || 'false' }}
       decide: ${{ steps.due.outputs.decide }}
       score: ${{ steps.due.outputs.score }}
     steps:
@@ -26,7 +27,7 @@ jobs:
         with:
           ref: main
       - id: due
-        run: python3 src/due.py ${{ github.event_name == 'workflow_dispatch' && 'all' || '' }}
+        run: python3 src/due.py ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'check' && 'all' || '' }}
   desk:
     needs: check
     if: needs.check.outputs.morning == 'true' || needs.check.outputs.decide == 'true' || needs.check.outputs.score == 'true'

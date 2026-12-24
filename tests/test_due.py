@@ -46,3 +46,11 @@ def test_both_jobs_can_decide_in_the_morning():
     jobs = pathlib.Path(__file__).resolve().parents[1] / ".github" / "workflows"
     for name in ("afrr-morning.yml", "daily.yml"):
         assert "src/afrr_daily.py" in (text := (jobs / name).read_text(encoding="utf-8")) and "outputs.morning == 'true'" in text, name
+
+def test_a_check_from_outside_works_like_a_timed_try():
+    """mode=check comes from a timer outside GitHub. It must ask due.py, not force a decision, and may make the morning one."""
+    text = (pathlib.Path(__file__).resolve().parents[1] / ".github" / "workflows" / "daily.yml").read_text(encoding="utf-8")
+    timed = "(github.event_name == 'schedule' || inputs.mode == 'check')"
+    assert "options: [decide, rehearse, check]" in text
+    assert f"HOURLY: ${{{{ {timed} && '1' || '' }}}}" in text and f"morning: ${{{{ {timed} && steps.due.outputs.morning" in text
+    assert "inputs.mode != 'check' && 'all'" in text
