@@ -18,11 +18,17 @@ jobs:
       contents: read
       actions: write      # to start daily.yml
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 300
     outputs:
       morning: ${{ steps.due.outputs.morning }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Wait, if the bidding hours open soon    # an hour after daily.yml, as a second try
+        if: github.event_name == 'schedule'
+        run: python3 src/due.py wait 90
+      - uses: actions/checkout@v4      # again, because a decision may have been published during the wait
         with:
           ref: main
       - id: due

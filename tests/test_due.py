@@ -54,3 +54,23 @@ def test_a_check_from_outside_works_like_a_timed_try():
     assert "options: [decide, rehearse, check]" in text
     assert f"HOURLY: ${{{{ {timed} && '1' || '' }}}}" in text and f"morning: ${{{{ {timed} && steps.due.outputs.morning" in text
     assert "inputs.mode != 'check' && 'all'" in text
+
+def test_a_job_that_starts_early_waits_for_the_bidding_hours(tmp_path):
+    from due import wait
+    minutes = lambda now, after=30: wait(now, after, tmp_path) / 60
+    assert minutes(at(9)) == 225 and minutes(at(11, 33), 90) == 132     # to 12:45 and to 13:45
+    assert minutes(at(23)) == 210                                       # over midnight, to 02:30
+    assert minutes(at(8, 30)) == 0 and minutes(at(20)) == 0             # too far away
+    assert minutes(at(12, 20), 90) == 0 and minutes(at(5)) == 0         # can decide now
+    touch(tmp_path, "2026-12-18.json", "afrr/2026-12-19.capacity.json")
+    assert minutes(at(9)) == 0 and minutes(at(23)) == 0                 # already decided
+
+def test_the_wait_fits_in_the_job_and_the_record_is_read_again_after_it():
+    from due import LONGEST
+    jobs = pathlib.Path(__file__).resolve().parents[1] / ".github" / "workflows"
+    for name, after in (("daily.yml", 30), ("afrr-morning.yml", 90)):
+        check = (jobs / name).read_text(encoding="utf-8").split("  desk:")[0]
+        assert "timeout-minutes: 300" in check and LONGEST.total_seconds() / 60 < 300, name
+        waiting = check.index(f"src/due.py wait {after}")
+        assert "github.event_name == 'schedule'" in check[:waiting].rsplit("- name:", 1)[1], name
+        assert waiting < check.rindex("actions/checkout") < check.index("- id: due"), name

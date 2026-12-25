@@ -17,13 +17,19 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 300
     outputs:
       morning: ${{ (github.event_name == 'schedule' || inputs.mode == 'check') && steps.due.outputs.morning || 'false' }}
       decide: ${{ steps.due.outputs.decide }}
       score: ${{ steps.due.outputs.score }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Wait, if the bidding hours open soon    # the data has been ready by then
+        if: github.event_name == 'schedule'
+        run: python3 src/due.py wait 30
+      - uses: actions/checkout@v4      # again, because a decision may have been published during the wait
         with:
           ref: main
       - id: due
