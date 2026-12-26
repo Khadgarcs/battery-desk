@@ -5,6 +5,7 @@ Net EUR per day for the whole 5 MW battery, after sanctions, energy and wear. Si
 
 | Day | version 2 | machine learning | week average | yesterday | always FCR-N | perfect hindsight |
 |---|---|---|---|---|---|---|
+| 2026-12-25 | 334 | 334 | 327 | 334 | 151 | 334 |
 | 2026-12-24 | 461 | 391 | 463 | 472 | 276 | 473 |
 | 2026-12-23 | 401 | 126 | 480 | 480 | 105 | 493 |
 | 2026-12-22 | 2,931 | 2,951 | 2,589 | 2,596 | 798 | 3,019 |
