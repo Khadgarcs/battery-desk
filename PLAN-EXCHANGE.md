@@ -1,6 +1,6 @@
 # All three markets: aFRR capacity, day-ahead and FCR
 
-Written on 31.12.2026, before the first live decision. An energy engineer looked at the project and pointed out that real owners also trade on
+Written on 31.12.2026, before the first live decision. A friend in the energy industry looked at the project and pointed out that real owners also trade on
 the power exchange, that megawatt-hours matter as much as megawatts, and that wind moves the prices. This is the answer to all three.
 
 ## What the desk does
