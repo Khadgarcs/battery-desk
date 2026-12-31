@@ -32,6 +32,7 @@ def forecast(t, X, first, last, every=28, weather=True):
 def to_quarters(hourly):
     """Adds the usual shape inside the hour, the mean of the last seven days (flat before October 2025)."""
     s = quarters(); i = hourly.index.repeat(4) + pd.to_timedelta(np.tile([0, 15, 30, 45], len(hourly)), "min")
+    s = s.reindex(s.index.union(i))                      # room for a day whose prices are not out yet
     dev = s - s.groupby(s.index.floor("h")).transform("mean"); dev = pd.concat([dev.shift(96 * k) for k in range(1, 8)], axis=1).mean(axis=1)
     return pd.Series(hourly.to_numpy().repeat(4), i) + dev.reindex(i).fillna(0)
 

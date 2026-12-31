@@ -14,6 +14,7 @@ class Case:
     trend: float = 0.          # yearly change in market earnings
 
 EARNED = {"2024 (Aug-Dec)": 336_000, "2025": 265_500, "2026 (to 14 Dec)": 83_000, "Jul-Dec 2026": 65_800}   # planner 2 on past data, EUR per MW a year, before wear
+WITH_EXCHANGE = {"2025": 213_000, "2026 (to 14 Dec)": 74_800, "Jul-Dec 2026": 71_000, "2026, 1 hour": 60_800, "2026, 4 hours": 93_600}   # lab_stack.py, lab_size.py
 
 def flows(c, earned):
     return [earned * (1 - c.fee) * ((1 - c.fade) * (1 + c.trend)) ** y - c.capex * c.opex for y in range(c.years)]
@@ -46,7 +47,7 @@ CASES = {"base": Case(), "cheap": Case(capex=400_000, opex=.02, fee=.06, years=2
 if __name__ == "__main__":
     pct = lambda x: "none" if x is None else f"{x:.1%}"; yr = lambda x: "never" if x is None else f"{x:.1f} y"
     for k, c in CASES.items():
-        print(f"{k:10s} needs {needed(c):8,.0f}", {n: (round(npv(c, e) / 1000), pct(irr(c, e)), yr(payback(c, e))) for n, e in EARNED.items()})
+        print(f"{k:10s} needs {needed(c):8,.0f}", {n: (round(npv(c, e) / 1000), pct(irr(c, e)), yr(payback(c, e))) for n, e in (EARNED | {k + " with day-ahead": v for k, v in WITH_EXCHANGE.items()}).items()})
     b = CASES["base"]
     print("\none change at a time: first-year earnings needed, return at 2026 earnings")
     for name, kw in {"capex 400,000": dict(capex=4e5), "capex 700,000": dict(capex=7e5), "opex 2%": dict(opex=.02), "opex 4%": dict(opex=.04), "fee 6%": dict(fee=.06), "fee 10%": dict(fee=.1),

@@ -35,6 +35,9 @@ jobs:
       - id: due
         run: python3 src/due.py ${{ github.event_name == 'workflow_dispatch' && inputs.mode != 'check' && 'all' || '' }}
   desk:
+    permissions:
+      contents: write
+      actions: write      # to start exchange.yml
     needs: check
     if: needs.check.outputs.morning == 'true' || needs.check.outputs.decide == 'true' || needs.check.outputs.score == 'true'
     concurrency:
@@ -98,6 +101,13 @@ jobs:
       - name: Publish the aFRR scores
         if: ${{ !cancelled() }}
         run: sh publish.sh "aFRR scores"
+      - name: Let the three-market desk use the new FCR forecast
+        if: ${{ !cancelled() && inputs.mode != 'rehearse' && needs.check.outputs.decide == 'true' }}
+        continue-on-error: true
+        run: gh workflow run exchange.yml --ref main -f mode=check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
       - name: Tests
         if: ${{ inputs.mode == 'rehearse' }}
         run: python -m pytest -q tests
